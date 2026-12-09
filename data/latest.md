@@ -1,44 +1,42 @@
-# 정치 [단독] 2026-12-09
+# 정치 [단독] 2026-12-10
 
-- 수집 시각: 2026-12-09 06:32 (KST)
-- 훑은 정치 기사: 3840건 / 새 [단독]: 24건
+- 수집 시각: 2026-12-10 06:16 (KST)
+- 훑은 정치 기사: 4328건 / 새 [단독]: 22건
 
 
 ## 종합일간지
 
-- [문화일보] [단독]“韓·中 FTA 때 직접 협상”… 한준호, 상임위서도 허언 (https://n.news.naver.com/mnews/article/021/0002838508)
-- [세계일보] [단독] “재난 쪽에 주로 치중했다”는 한준호… MBC 자료상 해외 재난 현장 취재 2건 (https://n.news.naver.com/mnews/article/022/0004181578)
-- [세계일보] [단독] 정청래 “내가 진짜 친명… 반명 구분 말 안돼”… 李 주재 만찬서 억울함 토로 (https://n.news.naver.com/mnews/article/022/0004181426)
-- [세계일보] [단독] 美부차관보 대행 방한…한·미, 인신매매 피해자 지원 논의 (https://n.news.naver.com/mnews/article/022/0004181401)
-- [중앙일보] [단독] “김민석 대표님께”…이기인, 與 전원에 ‘조희대 탄핵 반대’ 친전 (https://n.news.naver.com/mnews/article/025/0003570885)
-- [중앙일보] [단독] 韓기술자 ‘中 수감’ 대응한 국정원 간부 사망…“스트레스 컸다” (https://n.news.naver.com/mnews/article/025/0003571139)
-- [한국일보] [단독] 靑 만찬 다음날... 김민석 "자극적 언사 절대 삼가라" 측근들에 경고 (https://n.news.naver.com/mnews/article/469/0000970236)
+- [국민일보] [단독] 韓, 가처분 신청서에 “연말까지 복당돼야”… 당권 도전 시사 (https://n.news.naver.com/mnews/article/005/0001890274)
+- [국민일보] [단독] 與곽상언 “曺탄핵 당론, 무기명투표 취지 어긋나” 소신투표 예고 (https://n.news.naver.com/mnews/article/005/0001890209)
+- [국민일보] [단독] 韓, 가처분 신청서에 “내년 전대 일정상 올해 말까지 복당돼야” 출마 시사 (https://n.news.naver.com/mnews/article/005/0001890126)
+- [세계일보] [단독] 강금실 국정원장 후보자 “산업스파이법 입법 적극 지원할 것” (https://n.news.naver.com/mnews/article/022/0004181670)
+- [세계일보] [단독] 한준호, 6년 전 인터뷰선 ‘풍남초 출신’…학적 기록엔 없었다 (https://n.news.naver.com/mnews/article/022/0004181940)
+- [조선일보] [단독] 한준호,  ‘1500만원 후원’ 가족 아들을 보좌진으로 채용 (https://n.news.naver.com/mnews/article/023/0004014285)
+- [조선일보] [단독] 美 항모·전략 폭격기·핵잠… 올해 한반도 한번도 안 와 (https://n.news.naver.com/mnews/article/023/0004014518)
+- [중앙일보] [단독] 한준호에 사무실 내준 과외 제자…수상한 정부 지원금 3억 (https://n.news.naver.com/mnews/article/025/0003571465)
+- [한국일보] [단독] 한준호, GTX-A 창릉역 '착공'이라더니… 의정보고서도 사실과 달랐다 (https://n.news.naver.com/mnews/article/469/0000970522)
 
 ## 경제지
 
-- [매일경제] [단독] 靑 “한준호, 다양한 의정경험” 내세웠지만…발의 중 통과는 ‘단 3건’ (https://n.news.naver.com/mnews/article/009/0005774820)
-- [이데일리] [단독] ESG 공시 의무화법 소위 통과…6년 연속 인증기관 이용 땐 금융위 지정 (https://n.news.naver.com/mnews/article/018/0006422036)
-- [조선비즈] [단독] ‘신탁업 혁신 5법’ 정무위 소위 공청회 열기로 (https://n.news.naver.com/mnews/article/366/0001210266)
-- [한국경제] [단독] 주주가 주총 의장 바꾸고, 이사 주총 출석 의무화…주총 '판' 바뀐다 (https://n.news.naver.com/mnews/article/015/0005363453)
-- [한국경제] [단독] "너희만 잘살면 되겠어?"…5대 그룹에 떨어진 특명 (https://n.news.naver.com/mnews/article/015/0005363451)
+- [머니투데이] [단독] 80% 하위법령 위임한 디지털자산법…국조실 "규제영향분석 대상" (https://n.news.naver.com/mnews/article/008/0005452824)
+- [서울경제] [단독]강금실, 국정원장 지명 직전 친언니에 넘긴 ‘대관업체’ 결국 폐업 (https://n.news.naver.com/mnews/article/011/0004691238)
+- [서울경제] [단독] 공군, 비밀리 펼친 ‘수능작전’은…路 군용기 KADIZ 침범에 ‘공중급유기’ 출동[이현호의 밀리터리!톡] (https://n.news.naver.com/mnews/article/011/0004691282)
+- [한국경제] [단독] 동네 헬스트레이너서 시의원으로…한준호와 어떤 인연? (https://n.news.naver.com/mnews/article/015/0005363796)
 
 ## 방송·통신
 
-- [MBC] [단독] 자기 이름 딴 '대관업체' 차린 강금실‥겸직허가 안 받았다 (https://n.news.naver.com/mnews/article/214/0001540757)
-- [SBS] [단독] '스토킹 검거' 공무원, 3년 새 87.6% 늘어…전체 증가율 웃돌아 (https://n.news.naver.com/mnews/article/055/0001408992)
-- [TV조선] [단독] 강금실 설립 재단·기업에 조카며느리 재직…고문 영입한 기업은 공연 협찬 (https://n.news.naver.com/mnews/article/448/0000656019)
-- [TV조선] [단독] 국민의힘, 한준호 청문회에 주진우 투입…잇단 의혹에 검증 강화 (https://n.news.naver.com/mnews/article/448/0000655918)
+- [TV조선] [단독] 강금실 "한미연합훈련 중단 가능"…9·19 군사합의는 복원 필요 (https://n.news.naver.com/mnews/article/448/0000656308)
+- [TV조선] [단독] 강금실, 北 적이냐 묻자 "대화·협력 대상"…핵개발은 '체제 생존' 목적 (https://n.news.naver.com/mnews/article/448/0000656278)
+- [한국경제TV] [단독] 가덕도신공항법 소위서 제동…공사비 특례 형평성 논란 (https://n.news.naver.com/mnews/article/215/0001275548)
 
 ## 인터넷신문
 
-- [더팩트] [단독] '군 면제' 외친 이기혁, 병역특례 서류 제출 (https://n.news.naver.com/mnews/article/629/0000559408)
-- [더팩트] [단독] 위안부 피해자 유해 발굴 손 놓은 정부…발굴·봉환 실적 '0건' (https://n.news.naver.com/mnews/article/629/0000559272)
-- [더팩트] [단독] 한준호, 신천지 관계자와 공천 전부터 교류…선거 지원 의혹 (https://n.news.naver.com/mnews/article/629/0000559689)
-- [데일리안] [단독]국회 청원 검색의 허점…대학 200곳 약칭 5년 넘게 누락 (https://n.news.naver.com/mnews/article/119/0003163848)
-- [디지털타임스] [단독] 실손 ‘과잉진료’ 심평원이 걸러낸다… 보험업법·건보법 연내 동시 발의 (https://n.news.naver.com/mnews/article/029/0003063403)
+- [더팩트] [단독] 한준호, 위장전입 의혹 또…가족 거주지 인근 주유 횟수 2.5배 (https://n.news.naver.com/mnews/article/629/0000559991)
+- [더팩트] [단독] 한준호 '법인카드·복채 대납' 의혹 지인, 후원회 사무총장 맡았다 (https://n.news.naver.com/mnews/article/629/0000559890)
+- [더팩트] [단독] 한준호, 위장전입 부인했지만…前 보좌진 "실거주 안해" (https://n.news.naver.com/mnews/article/629/0000559847)
+- [데일리안] [단독] 한준호 "배현진 비판했다가 직무정지"?…MBC 공식 기록엔 해당사실 없었다 (https://n.news.naver.com/mnews/article/119/0003164606)
+- [데일리안] [단독]354억 들인 국회 위탁사업…보도 7시간 만에 고친 오류, 5년 넘게 방치 (https://n.news.naver.com/mnews/article/119/0003164231)
 
 ## 매거진
 
-- [시사저널] [단독] '청와대 입주' 李대통령, 인천 계양 전셋집 정리 (https://n.news.naver.com/mnews/article/586/0000143892)
-- [시사저널] [단독] 한준호 靑 입성 계기라던 'FTA 차관회의 브리핑'…국조실 "기록 없음" (https://n.news.naver.com/mnews/article/586/0000143871)
-- [시사저널] [단독] 한준호, '李 공동후원회장' 출신에 5000만원 대여…7년째 안 받아 (https://n.news.naver.com/mnews/article/586/0000143911)
+- [시사저널] [단독] 한준호, 육아휴직 中 '테니스 삼매경'…싱가포르 도착 이틀 만에 동호회 가입 (https://n.news.naver.com/mnews/article/586/0000143973)
