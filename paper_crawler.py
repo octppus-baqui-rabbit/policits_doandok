@@ -5,6 +5,10 @@
 - 결과: data/paper/YYYY-MM-DD_morning.csv / _evening.csv, data/paper/latest_morning.md / latest_evening.md
 - 지면 기사에 더해, 같은 매체가 온라인으로만 낸 정치 [단독]도 함께 모읍니다(kind=온라인, page=온라인).
   네이버 정치 섹션 목록(어제·오늘)을 훑고, data/paper/seen_online.txt 로 이미 넣은 기사는 다시 넣지 않습니다.
+- 지면 목록이 아직 덜 올라온 신문은 기다렸다가 다시 읽습니다(조간 07:20, 석간 15:00까지).
+  목록이 평소 분량(MIN_LIST) 이상이고 5분 간격 두 번 읽어 건수가 같으면 '다 올라왔다'고 봅니다.
+- 네이버 분류가 '정치'가 아니어도 '사회'·'오피니언'으로 분류된 기사 중 제목이 정치 기사면 남깁니다
+  (예: 탄핵·국회 기사가 '사회'로만 분류되는 경우).
 """
 import csv, os, re, sys, time, datetime as dt
 import requests
@@ -29,6 +33,14 @@ EVENING = {
 }
 GROUPS = MORNING if MODE == "morning" else EVENING
 
+# 평소 지면 기사 수의 약 70% (이보다 적으면 아직 덜 올라온 것으로 본다)
+MIN_LIST = {"032": 50, "005": 60, "020": 80, "081": 55, "022": 55, "023": 55, "025": 50, "028": 40,
+            "469": 50, "009": 90, "008": 40, "011": 65, "018": 25, "014": 55, "015": 70, "029": 40,
+            "030": 55, "021": 60, "016": 45, "277": 40}
+DEADLINE = NOW.replace(hour=7, minute=20, second=0, microsecond=0) if MODE == "morning" \
+    else NOW.replace(hour=15, minute=0, second=0, microsecond=0)
+RECHECK = 300  # 덜 올라온 신문을 다시 읽는 간격(초)
+
 HEAD = {"User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
                        "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"),
         "Referer": "https://media.naver.com/"}
@@ -39,6 +51,10 @@ LINK_RES = [re.compile(r"news\.naver\.com/(?:mnews/)?article/(?:newspaper/)?(\d{
             re.compile(r"oid=(\d{3}).*?aid=(\d{10})")]
 PAGE_RE = re.compile(r"^\s*([A-Z]{0,2}\s?\d{1,2})\s*면")
 DANDOK = re.compile(r"[\[\(<【〈「]\s*(?:[^\]\)>】〉」]{0,6}[·\s,])?단독")
+# 네이버 분류가 '사회'·'오피니언' 등일 때 제목으로 정치 기사를 가려내는 키워드
+POL_TITLE = re.compile(r"국회|여당|야당|민주당|국민의힘|국힘|혁신당|개혁신당|진보당|의원|대통령|대통령실|청와대|"
+                       r"탄핵|특검|원내|최고위|당대표|헌정회|공천|국정조사|인사청문|청문회|與|野")
+SOFT_CATS = {"사회", "오피니언", "생활/문화"}
 # 네이버 분류가 비어 있을 때만 쓰는 보조 키워드
 POL_KW = re.compile(r"국회|여당|야당|민주당|국민의힘|국힘|혁신당|개혁신당|진보당|의원|대통령|대통령실|청와대|"
                     r"총리|장관|탄핵|특검|원내|최고위|당대표|선거|공천|국정|외교|국방|안보|북한|北|與|野")
@@ -104,7 +120,27 @@ def parse_article(html):
 
 def norm_title(t):
     t = DANDOK.sub("", t or "")
+    t = re.sub(r"^[\]\)>】〉」\s]+", "", t)
     return re.sub(r"[^0-9A-Za-z가-힣]", "", t)
+
+
+def bigrams(t):
+    t = norm_title(t)
+    return {t[i:i + 2] for i in range(len(t) - 1)}
+
+
+def same_story(a, b, cut=0.3):
+    """제목이 달라도 같은 기사인지(글자 2개씩 겹치는 비율)"""
+    A, B = bigrams(a), bigrams(b)
+    return bool(A and B) and len(A & B) / min(len(A), len(B)) >= cut
+
+
+def is_political(cats, title, lead):
+    if not cats:
+        return bool(POL_KW.search(title + " " + lead))
+    if "정치" in cats:
+        return True
+    return bool(SOFT_CATS & set(cats)) and bool(POL_TITLE.search(title))
 
 
 def parse_section_list(html):
@@ -144,6 +180,9 @@ def online_dandok(print_rows):
     codes = {code: (group, name) for group, presses in GROUPS.items() for code, name in presses.items()}
     print_aids = {r["url"].rsplit("/", 1)[-1] for r in print_rows}
     print_titles = {norm_title(r["title"]) for r in print_rows}
+    by_press = {}
+    for r in print_rows:
+        by_press.setdefault(r["url"].split("/")[-2], []).append(r["title"])
     out, scanned = [], 0
     for d in [TODAY - dt.timedelta(days=1), TODAY]:
         items = crawl_section(d)
@@ -155,6 +194,8 @@ def online_dandok(print_rows):
                 continue
             if key in seen or it["aid"] in print_aids or norm_title(it["title"]) in print_titles:
                 continue
+            if any(same_story(it["title"], t) for t in by_press.get(it["oid"], [])):
+                continue  # 지면에 제목만 바꿔 실린 같은 기사
             seen.add(key)
             group, name = codes[it["oid"]]
             url = f"https://n.news.naver.com/article/{key}"
@@ -174,24 +215,43 @@ def page_key(p):
 def main():
     os.makedirs("data/paper", exist_ok=True)
     ymd = TODAY.strftime("%Y%m%d")
-    out, stats, all_print = [], [], []
-    for group, presses in GROUPS.items():
-        for code, name in presses.items():
+    out, stats, all_print = [], {}, []
+    pending = [(g, c, n) for g, presses in GROUPS.items() for c, n in presses.items()]
+    last, streak = {}, {}  # code -> 직전에 읽은 목록 건수, 같은 건수가 이어진 횟수
+    while pending:
+        waiting, t0 = [], time.time()
+        for group, code, name in pending:
             rows = parse_newspaper(get(f"https://media.naver.com/press/{code}/newspaper?date={ymd}"), code)
+            now = dt.datetime.now(KST)
+            streak[code] = streak.get(code, 0) + 1 if last.get(code) == len(rows) else 0
+            floor = MIN_LIST.get(code, 20)
+            # 평소 분량 이상이고 두 번 연속 같으면 완료. 분량이 적은 날(월요일 등)은 세 번 연속 같으면 완료
+            ready = (len(rows) >= floor and streak[code] >= 1) or (len(rows) >= floor // 2 and streak[code] >= 2)
+            if not ready and now < DEADLINE:
+                print(f"{now:%H:%M} {name}: 목록 {len(rows)}건 → 다시 확인 대기")
+                last[code] = len(rows)
+                waiting.append((group, code, name))
+                continue
+            if not ready:
+                print(f"{now:%H:%M} {name}: 마감 시각이라 목록 {len(rows)}건으로 진행")
             all_print += rows
             kept = 0
             for r in rows:
                 cats, lead = parse_article(get(r["url"]))
-                is_pol = ("정치" in cats) if cats else bool(POL_KW.search(r["title"] + " " + lead))
                 time.sleep(0.25)
-                if not is_pol:
+                if not is_political(cats, r["title"], lead):
                     continue
                 kept += 1
                 out.append({"group": group, "press": name, "page": r["page"], "title": r["title"],
                             "dandok": "Y" if DANDOK.search(r["title"]) else "", "url": r["url"],
                             "lead": lead, "kind": "지면"})
-            stats.append((name, len(rows), kept))
-            print(f"{name}: 지면 {len(rows)}건 / 정치 {kept}건")
+            stats[code] = (name, len(rows), kept)
+            print(f"{name}: 지면 {len(rows)}건 / 정치 {kept}건", flush=True)
+        pending = waiting
+        if pending:
+            time.sleep(max(0, RECHECK - (time.time() - t0)))
+    order_codes = [c for presses in GROUPS.values() for c in presses]
+    stats = [stats[c] for c in order_codes if c in stats]
 
     path = f"data/paper/{TODAY.isoformat()}_{MODE}.csv"
     online, scanned = online_dandok(all_print)
@@ -211,7 +271,7 @@ def main():
 
     label = "조간" if MODE == "morning" else "석간"
     lines = [f"# {label} 지면 정치 기사 {TODAY.isoformat()}", "",
-             f"- 수집 시각: {NOW.strftime('%Y-%m-%d %H:%M')} (KST)",
+             f"- 수집 시각: {NOW.strftime('%Y-%m-%d %H:%M')} 시작 → {dt.datetime.now(KST):%H:%M} 완료 (KST)",
              f"- 정치 기사: {n_print}건 / [단독] {sum(r['dandok'] == 'Y' for r in out[:n_print])}건",
              f"- 온라인 [단독](지면 외): {len(online)}건 (정치 섹션 {scanned}건 훑음)", "",
              "| 매체 | 지면 기사 | 정치 기사 |", "| --- | --- | --- |"]
