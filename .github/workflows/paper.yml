@@ -2,16 +2,21 @@ name: paper-politics
 
 on:
   schedule:
-    - cron: "17 18 * * *"   # 매일 03:17 KST 조간 (예약이 1시간 안팎 늦게 시작되기도 함, 문서 정리는 05:00부터)
+    - cron: "17 18 * * *"   # 매일 03:17 KST 조간 1차 (실제 시작은 보통 04:15 전후 → 06:00 전 완료, 문서 정리는 05:00부터 대기)
+    - cron: "45 19 * * *"   # 매일 04:45 KST 조간 보강 (실제 시작 05:45 전후 → 1차 뒤 늦게 올라온 지면만 추가, 문서 보강은 06:30)
     - cron: "0 4 * * *"     # 매일 13:00 KST 석간
   workflow_dispatch:
     inputs:
       mode:
-        description: "morning(조간) 또는 evening(석간)"
+        description: "morning(조간 1차), morning update(조간 보강) 또는 evening(석간)"
         default: "morning"
 
 permissions:
   contents: write
+
+concurrency:
+  group: paper-politics   # 1차가 끝나기 전에 보강이 시작되면 줄을 서서 기다린다
+  cancel-in-progress: false
 
 jobs:
   crawl:
@@ -26,8 +31,9 @@ jobs:
         run: |
           if [ -n "${{ github.event.inputs.mode }}" ]; then echo "MODE=${{ github.event.inputs.mode }}" >> $GITHUB_ENV;
           elif [ "${{ github.event.schedule }}" = "0 4 * * *" ]; then echo "MODE=evening" >> $GITHUB_ENV;
+          elif [ "${{ github.event.schedule }}" = "45 19 * * *" ]; then echo "MODE=morning update" >> $GITHUB_ENV;
           else echo "MODE=morning" >> $GITHUB_ENV; fi
-      - run: python paper_crawler.py $MODE
+      - run: python -u paper_crawler.py $MODE
       - name: 결과 저장(커밋)
         run: |
           git config user.name "github-actions"

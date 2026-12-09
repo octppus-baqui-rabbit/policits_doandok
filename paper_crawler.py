@@ -1,11 +1,13 @@
 """
 네이버 '신문보기'에서 조간·석간 지면에 실린 정치 기사를 모읍니다.
-- 실행: python paper_crawler.py morning   (조간)
-        python paper_crawler.py evening   (석간)
+- 실행: python paper_crawler.py morning          (조간 1차: 06:00 확인용, 기다리지 않고 그때 올라온 지면만)
+        python paper_crawler.py morning update   (조간 보강: 1차 뒤 늦게 올라온 지면 기사만 추가, round=보강)
+        python paper_crawler.py evening          (석간)
 - 결과: data/paper/YYYY-MM-DD_morning.csv / _evening.csv, data/paper/latest_morning.md / latest_evening.md
 - 지면 기사에 더해, 같은 매체가 온라인으로만 낸 정치 [단독]도 함께 모읍니다(kind=온라인, page=온라인).
   네이버 정치 섹션 목록(어제·오늘)을 훑고, data/paper/seen_online.txt 로 이미 넣은 기사는 다시 넣지 않습니다.
-- 지면 목록이 아직 덜 올라온 신문은 기다렸다가 다시 읽습니다(조간 07:20, 석간 15:00까지).
+- 석간은 지면 목록이 아직 덜 올라온 신문을 기다렸다가 다시 읽습니다(15:00까지).
+  조간은 06:00 확인을 위해 기다리지 않고, 늦게 올라온 기사는 보강 수집(update)이 채웁니다.
   목록이 평소 분량(MIN_LIST) 이상이고 5분 간격 두 번 읽어 건수가 같으면 '다 올라왔다'고 봅니다.
 - 네이버 분류가 '정치'가 아니어도 '사회'·'오피니언'으로 분류된 기사 중 제목이 정치 기사면 남깁니다
   (예: 탄핵·국회 기사가 '사회'로만 분류되는 경우).
@@ -18,6 +20,7 @@ KST = dt.timezone(dt.timedelta(hours=9))
 NOW = dt.datetime.now(KST)
 TODAY = NOW.date()
 MODE = (sys.argv[1] if len(sys.argv) > 1 else "morning").strip()
+UPDATE = len(sys.argv) > 2 and sys.argv[2].strip() == "update"
 
 # ── 지면 매체 (네이버 언론사 코드) ──
 MORNING = {
@@ -37,8 +40,7 @@ GROUPS = MORNING if MODE == "morning" else EVENING
 MIN_LIST = {"032": 50, "005": 60, "020": 80, "081": 55, "022": 55, "023": 55, "025": 50, "028": 40,
             "469": 50, "009": 90, "008": 40, "011": 65, "018": 25, "014": 55, "015": 70, "029": 40,
             "030": 55, "021": 60, "016": 45, "277": 40}
-DEADLINE = NOW.replace(hour=7, minute=20, second=0, microsecond=0) if MODE == "morning" \
-    else NOW.replace(hour=15, minute=0, second=0, microsecond=0)
+DEADLINE = NOW if MODE == "morning" else NOW.replace(hour=15, minute=0, second=0, microsecond=0)
 RECHECK = 300  # 덜 올라온 신문을 다시 읽는 간격(초)
 
 HEAD = {"User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -184,7 +186,7 @@ def online_dandok(print_rows):
     for r in print_rows:
         by_press.setdefault(r["url"].split("/")[-2], []).append(r["title"])
     out, scanned = [], 0
-    for d in [TODAY - dt.timedelta(days=1), TODAY]:
+    for d in ([TODAY] if UPDATE else [TODAY - dt.timedelta(days=1), TODAY]):
         items = crawl_section(d)
         scanned += len(items)
         print(f"{d} 정치 섹션: {len(items)}건")
@@ -202,7 +204,8 @@ def online_dandok(print_rows):
             _, lead = parse_article(get(url))
             time.sleep(0.25)
             out.append({"group": group, "press": name, "page": "온라인", "title": it["title"],
-                        "dandok": "Y", "url": url, "lead": lead, "kind": "온라인"})
+                        "dandok": "Y", "url": url, "lead": lead, "kind": "온라인",
+                        "round": "보강" if UPDATE else "1차"})
     open(seen_path, "w", encoding="utf-8").write("\n".join(sorted(seen)) + "\n")
     return out, scanned
 
@@ -215,6 +218,14 @@ def page_key(p):
 def main():
     os.makedirs("data/paper", exist_ok=True)
     ymd = TODAY.strftime("%Y%m%d")
+    path = f"data/paper/{TODAY.isoformat()}_{MODE}.csv"
+    prev = list(csv.DictReader(open(path, encoding="utf-8-sig"))) if os.path.exists(path) else []
+    for r in prev:
+        r.setdefault("round", "1차")
+        r["round"] = r.get("round") or "1차"
+    known = {"/".join(r["url"].split("/")[-2:]) for r in prev if r.get("kind", "지면") == "지면"}
+    if UPDATE and not prev:
+        print("1차 결과가 없어 보강 대신 전체 수집으로 진행")
     out, stats, all_print = [], {}, []
     pending = [(g, c, n) for g, presses in GROUPS.items() for c, n in presses.items()]
     last, streak = {}, {}  # code -> 직전에 읽은 목록 건수, 같은 건수가 이어진 횟수
@@ -232,11 +243,13 @@ def main():
                 last[code] = len(rows)
                 waiting.append((group, code, name))
                 continue
-            if not ready:
+            if not ready and MODE != "morning":
                 print(f"{now:%H:%M} {name}: 마감 시각이라 목록 {len(rows)}건으로 진행")
             all_print += rows
             kept = 0
             for r in rows:
+                if UPDATE and f"{code}/{r['aid']}" in known:
+                    continue  # 1차에서 이미 본 기사
                 cats, lead = parse_article(get(r["url"]))
                 time.sleep(0.25)
                 if not is_political(cats, r["title"], lead):
@@ -244,7 +257,7 @@ def main():
                 kept += 1
                 out.append({"group": group, "press": name, "page": r["page"], "title": r["title"],
                             "dandok": "Y" if DANDOK.search(r["title"]) else "", "url": r["url"],
-                            "lead": lead, "kind": "지면"})
+                            "lead": lead, "kind": "지면", "round": "보강" if UPDATE and prev else "1차"})
             stats[code] = (name, len(rows), kept)
             print(f"{name}: 지면 {len(rows)}건 / 정치 {kept}건", flush=True)
         pending = waiting
@@ -253,19 +266,26 @@ def main():
     order_codes = [c for presses in GROUPS.values() for c in presses]
     stats = [stats[c] for c in order_codes if c in stats]
 
-    path = f"data/paper/{TODAY.isoformat()}_{MODE}.csv"
     online, scanned = online_dandok(all_print)
-    if os.path.exists(path):  # 같은 날 다시 돌릴 때, 앞서 잡은 온라인 [단독]은 그대로 둔다
-        got = {r["url"] for r in online}
-        online += [r for r in csv.DictReader(open(path, encoding="utf-8-sig"))
-                   if r.get("kind") == "온라인" and r["url"] not in got]
+    got = {r["url"] for r in online}
+    online += [r for r in prev if r.get("kind") == "온라인" and r["url"] not in got]  # 앞서 잡은 온라인 [단독] 유지
+    added = [r for r in out + online if r.get("round") == "보강"]
+    if UPDATE and prev:  # 1차 지면 기사는 그대로 두고 새로 잡힌 것만 더한다
+        old_print = [r for r in prev if r.get("kind", "지면") == "지면"]
+        # 표는 1차+보강 합계로
+        cnt = {}
+        for r in old_print:
+            cnt[r["press"]] = cnt.get(r["press"], 0) + 1
+        stats = [(n, a, k + cnt.get(n, 0)) for n, a, k in stats]
+        out = old_print + out
     print(f"온라인 [단독]: {len(online)}건 (정치 섹션 {scanned}건 훑음)")
     order = {g: i for i, g in enumerate(GROUPS)}
     out.sort(key=lambda r: (order[r["group"]], r["press"], page_key(r["page"])))
     out += sorted(online, key=lambda r: (order[r["group"]], r["press"]))
     n_print = len(out) - len(online)
     with open(path, "w", newline="", encoding="utf-8-sig") as f:
-        w = csv.DictWriter(f, fieldnames=["group", "press", "page", "title", "dandok", "url", "lead", "kind"])
+        w = csv.DictWriter(f, fieldnames=["group", "press", "page", "title", "dandok", "url", "lead", "kind", "round"],
+                           extrasaction="ignore")
         w.writeheader()
         w.writerows(out)
 
@@ -273,7 +293,12 @@ def main():
     lines = [f"# {label} 지면 정치 기사 {TODAY.isoformat()}", "",
              f"- 수집 시각: {NOW.strftime('%Y-%m-%d %H:%M')} 시작 → {dt.datetime.now(KST):%H:%M} 완료 (KST)",
              f"- 정치 기사: {n_print}건 / [단독] {sum(r['dandok'] == 'Y' for r in out[:n_print])}건",
-             f"- 온라인 [단독](지면 외): {len(online)}건 (정치 섹션 {scanned}건 훑음)", "",
+             f"- 온라인 [단독](지면 외): {len(online)}건 (정치 섹션 {scanned}건 훑음)"]
+    if UPDATE and prev:
+        names = sorted({r["press"] for r in added})
+        lines.append(f"- 보강 수집: {dt.datetime.now(KST):%H:%M} 완료, 새로 잡힌 기사 {len(added)}건"
+                     + (f" ({', '.join(names)})" if names else "") + " — CSV의 round 열이 '보강'인 행")
+    lines += ["",
              "| 매체 | 지면 기사 | 정치 기사 |", "| --- | --- | --- |"]
     lines += [f"| {n} | {a} | {k} |" for n, a, k in stats]
     if online:
