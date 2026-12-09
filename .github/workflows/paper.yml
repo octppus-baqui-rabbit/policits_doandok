@@ -2,7 +2,7 @@ name: paper-politics
 
 on:
   schedule:
-    - cron: "17 19 * * *"   # 매일 04:17 KST 조간 (문서 정리는 05:49)
+    - cron: "17 18 * * *"   # 매일 03:17 KST 조간 (예약이 1시간 안팎 늦게 시작되기도 함, 문서 정리는 05:00부터)
     - cron: "0 4 * * *"     # 매일 13:00 KST 석간
   workflow_dispatch:
     inputs:
