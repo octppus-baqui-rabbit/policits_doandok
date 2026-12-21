@@ -6,7 +6,6 @@
 - 결과: data/paper/YYYY-MM-DD_morning.csv / _evening.csv, data/paper/latest_morning.md / latest_evening.md
 - 지면 기사에 더해, 같은 매체가 온라인으로만 낸 정치 [단독]도 함께 모읍니다(kind=온라인, page=온라인).
   네이버 정치 섹션 목록(어제·오늘)을 훑고, data/paper/seen_online.txt 로 이미 넣은 기사는 다시 넣지 않습니다.
-- 같은 섹션 목록에서 연합뉴스가 오늘 0시 이후 올린 정치 기사 제목도 모읍니다(kind=연합). 그날 국회·정당 일정 예고를 놓치지 않기 위함.
 - 석간은 지면 목록이 아직 덜 올라온 신문을 기다렸다가 다시 읽습니다(15:00까지).
   조간은 06:00 확인을 위해 기다리지 않고, 늦게 올라온 기사는 보강 수집(update)이 채웁니다.
   목록이 평소 분량(MIN_LIST) 이상이고 5분 간격 두 번 읽어 건수가 같으면 '다 올라왔다'고 봅니다.
@@ -163,12 +162,7 @@ def parse_section_list(html):
     return out
 
 
-_SECTION_CACHE = {}
-
-
 def crawl_section(d, max_pages=400):
-    if d in _SECTION_CACHE:
-        return _SECTION_CACHE[d]
     base = f"https://news.naver.com/main/list.naver?mode=LSD&mid=sec&sid1=100&date={d.strftime('%Y%m%d')}"
     items, prev_first = [], None
     for page in range(1, max_pages + 1):
@@ -178,28 +172,7 @@ def crawl_section(d, max_pages=400):
         prev_first = rows[0]["aid"]
         items += rows
         time.sleep(0.3)
-    _SECTION_CACHE[d] = items
     return items
-
-
-YONHAP_SKIP = re.compile(r"^\[(포토|사진|그래픽|표|게시판|인사|부고|모멘트|영상|인터뷰 사진)\]")
-
-
-def yonhap_today(prev):
-    """연합뉴스(oid 001)가 오늘 0시 이후 정치 섹션에 올린 기사 제목 — 그날 국회 일정·예고 기사를 놓치지 않으려는 용도"""
-    old = {r["url"]: r for r in prev if r.get("kind") == "연합"}
-    out = []
-    for it in crawl_section(TODAY):
-        if it["oid"] != "001" or YONHAP_SKIP.search(it["title"]):
-            continue
-        url = f"https://n.news.naver.com/article/{it['oid']}/{it['aid']}"
-        if url in old:
-            out.append(old.pop(url))
-            continue
-        out.append({"group": "연합", "press": "연합뉴스", "page": "연합", "title": it["title"],
-                    "dandok": "Y" if DANDOK.search(it["title"]) else "", "url": url, "lead": "",
-                    "kind": "연합", "round": "보강" if UPDATE and prev else "1차"})
-    return out + list(old.values())
 
 
 def online_dandok(print_rows):
@@ -305,14 +278,11 @@ def main():
             cnt[r["press"]] = cnt.get(r["press"], 0) + 1
         stats = [(n, a, k + cnt.get(n, 0)) for n, a, k in stats]
         out = old_print + out
-    yonhap = yonhap_today(prev)
-    added += [r for r in yonhap if r.get("round") == "보강"]
-    print(f"온라인 [단독]: {len(online)}건 (정치 섹션 {scanned}건 훑음) / 연합 오늘 기사 {len(yonhap)}건")
+    print(f"온라인 [단독]: {len(online)}건 (정치 섹션 {scanned}건 훑음)")
     order = {g: i for i, g in enumerate(GROUPS)}
     out.sort(key=lambda r: (order[r["group"]], r["press"], page_key(r["page"])))
     out += sorted(online, key=lambda r: (order[r["group"]], r["press"]))
     n_print = len(out) - len(online)
-    out += yonhap
     with open(path, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=["group", "press", "page", "title", "dandok", "url", "lead", "kind", "round"],
                            extrasaction="ignore")
@@ -323,8 +293,7 @@ def main():
     lines = [f"# {label} 지면 정치 기사 {TODAY.isoformat()}", "",
              f"- 수집 시각: {NOW.strftime('%Y-%m-%d %H:%M')} 시작 → {dt.datetime.now(KST):%H:%M} 완료 (KST)",
              f"- 정치 기사: {n_print}건 / [단독] {sum(r['dandok'] == 'Y' for r in out[:n_print])}건",
-             f"- 온라인 [단독](지면 외): {len(online)}건 (정치 섹션 {scanned}건 훑음)",
-             f"- 연합뉴스 오늘 0시 이후 정치 기사: {len(yonhap)}건 (CSV kind 열이 '연합'인 행, 국회·정당 일정 예고 확인용)"]
+             f"- 온라인 [단독](지면 외): {len(online)}건 (정치 섹션 {scanned}건 훑음)"]
     if UPDATE and prev:
         names = sorted({r["press"] for r in added})
         lines.append(f"- 보강 수집: {dt.datetime.now(KST):%H:%M} 완료, 새로 잡힌 기사 {len(added)}건"
@@ -334,8 +303,6 @@ def main():
     lines += [f"| {n} | {a} | {k} |" for n, a, k in stats]
     if online:
         lines += ["", "## 온라인 [단독]", ""] + [f"- [{r['press']}] {r['title']} ({r['url']})" for r in online]
-    if yonhap:
-        lines += ["", "## 연합뉴스 (오늘 0시 이후)", ""] + [f"- {r['title']} ({r['url']})" for r in yonhap]
     if not any(a for _, a, _ in stats):
         lines.append("\n⚠️ 지면 목록을 하나도 읽지 못했습니다. 신문 휴간일이거나 네이버 구조가 바뀌었을 수 있습니다.")
     open(f"data/paper/latest_{MODE}.md", "w", encoding="utf-8").write("\n".join(lines) + "\n")
