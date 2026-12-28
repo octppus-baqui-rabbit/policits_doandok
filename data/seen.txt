@@ -55,6 +55,8 @@ https://n.news.naver.com/mnews/article/011/0004695673
 https://n.news.naver.com/mnews/article/011/0004696968
 https://n.news.naver.com/mnews/article/014/0005614884
 https://n.news.naver.com/mnews/article/014/0005614885
+https://n.news.naver.com/mnews/article/014/0005625584
+https://n.news.naver.com/mnews/article/014/0005625585
 https://n.news.naver.com/mnews/article/015/0005362415
 https://n.news.naver.com/mnews/article/015/0005362587
 https://n.news.naver.com/mnews/article/015/0005362691
@@ -149,6 +151,7 @@ https://n.news.naver.com/mnews/article/032/0003488217
 https://n.news.naver.com/mnews/article/032/0003488478
 https://n.news.naver.com/mnews/article/032/0003488662
 https://n.news.naver.com/mnews/article/032/0003489080
+https://n.news.naver.com/mnews/article/032/0003491691
 https://n.news.naver.com/mnews/article/052/0002449552
 https://n.news.naver.com/mnews/article/055/0001408992
 https://n.news.naver.com/mnews/article/055/0001412653
