@@ -1,5 +1,7 @@
 """
 네이버 뉴스 '정치' 섹션에서 지정 언론사의 [단독] 기사만 모아 저장합니다.
+- '사회' 섹션도 함께 훑어, 제목이 국회·탄핵·헌재 등 정치 기사인 [단독]은 남깁니다
+  (예: 헌재 탄핵심판에서 '국회 측'이 낸 신청 기사가 네이버에서 '사회'로만 분류되는 경우).
 - 실행: python crawler.py
 - 결과: data/latest.md (가장 최근 수집분), data/YYYY-MM-DD.csv (날짜별 누적), data/seen.txt (중복 방지용)
 """
@@ -33,6 +35,10 @@ HEAD = {"User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/53
                        "(KHTML, like Gecko) Chrome/124.0 Safari/537.36"),
         "Referer": "https://news.naver.com/"}
 SUBSECTIONS = ["264", "265", "266", "267", "268", "269"]  # 대통령실·국회정당·행정·국방외교·북한·정치일반
+# '사회' 섹션 [단독] 중 정치 기사로 볼 제목 키워드
+POL_TITLE = re.compile(r"국회|여당|야당|민주당|국민의힘|국힘|혁신당|개혁신당|진보당|의원|대통령|대통령실|청와대|"
+                       r"탄핵|소추|헌재|헌법재판|대법원장|조희대|계엄|내란|특검|원내|최고위|당대표|헌정회|공천|"
+                       r"국정조사|국정감사|인사청문|청문회|선관위|與|野")
 
 
 def fetch(url):
@@ -77,6 +83,13 @@ def crawl_list(base, max_pages=400):
     return items
 
 
+def crawl_social(d):
+    ymd = d.strftime("%Y%m%d")
+    items = crawl_list(f"https://news.naver.com/main/list.naver?mode=LSD&mid=sec&sid1=102&date={ymd}")
+    print(f"{ymd} 사회 전체: {len(items)}건")
+    return items
+
+
 def crawl_date(d):
     ymd = d.strftime("%Y%m%d")
     items = crawl_list(f"https://news.naver.com/main/list.naver?mode=LSD&mid=sec&sid1=100&date={ymd}")
@@ -94,13 +107,19 @@ def main():
     seen_path = "data/seen.txt"
     seen = set(open(seen_path, encoding="utf-8").read().split()) if os.path.exists(seen_path) else set()
 
-    found, total = [], 0
+    found, total, total_soc = [], 0, 0
     for d in DATES:
         rows = crawl_date(d)
         total += len(rows)
+        soc = crawl_social(d)
+        total_soc += len(soc)
+        pol_urls = {r["url"] for r in rows}
+        rows += [dict(r, social=True) for r in soc if r["url"] not in pol_urls]
         for r in rows:
             if not DANDOK.search(r["title"]):
                 continue
+            if r.get("social") and not POL_TITLE.search(DANDOK.sub("", r["title"])):
+                continue  # 사회 섹션은 제목이 정치 기사인 것만
             hit = PRESS_MAP.get(norm(r["press"]))
             if not hit or r["url"] in seen:
                 continue
@@ -122,7 +141,7 @@ def main():
 
     lines = [f"# 정치 [단독] {TODAY.isoformat()}", "",
              f"- 수집 시각: {stamp} (KST)",
-             f"- 훑은 정치 기사: {total}건 / 새 [단독]: {len(uniq)}건", ""]
+             f"- 훑은 정치 기사: {total}건 (사회 섹션 {total_soc}건도 훑음) / 새 [단독]: {len(uniq)}건", ""]
     cur = None
     for r in uniq:
         if r["group"] != cur:
@@ -133,6 +152,8 @@ def main():
         lines.append("새로 찾은 [단독] 기사가 없습니다.")
     if total == 0:
         lines.append("\n⚠️ 정치 기사 목록을 하나도 읽지 못했습니다. 네이버 페이지 구조가 바뀌었거나 접속이 막혔을 수 있습니다.")
+    if total_soc == 0:
+        lines.append("\n⚠️ 사회 기사 목록을 하나도 읽지 못했습니다. 사회로 분류된 정치 [단독]이 빠졌을 수 있습니다.")
     open("data/latest.md", "w", encoding="utf-8").write("\n".join(lines) + "\n")
     open(seen_path, "w", encoding="utf-8").write("\n".join(sorted(seen)))
     print("\n".join(lines))

@@ -6,6 +6,7 @@
 - 결과: data/paper/YYYY-MM-DD_morning.csv / _evening.csv, data/paper/latest_morning.md / latest_evening.md
 - 지면 기사에 더해, 같은 매체가 온라인으로만 낸 정치 [단독]도 함께 모읍니다(kind=온라인, page=온라인).
   네이버 정치 섹션 목록(어제·오늘)을 훑고, data/paper/seen_online.txt 로 이미 넣은 기사는 다시 넣지 않습니다.
+  사회 섹션 목록도 훑어, 제목이 국회·탄핵·헌재 등 정치 기사인 [단독]은 남깁니다(SOC_DANDOK_KW).
 - 석간은 지면 목록이 아직 덜 올라온 신문을 기다렸다가 다시 읽습니다(15:00까지).
   조간은 06:00 확인을 위해 기다리지 않고, 늦게 올라온 기사는 보강 수집(update)이 채웁니다.
   목록이 평소 분량(MIN_LIST) 이상이고 5분 간격 두 번 읽어 건수가 같으면 '다 올라왔다'고 봅니다.
@@ -57,6 +58,8 @@ DANDOK = re.compile(r"[\[\(<【〈「]\s*(?:[^\]\)>】〉」]{0,6}[·\s,])?단�
 POL_TITLE = re.compile(r"국회|여당|야당|민주당|국민의힘|국힘|혁신당|개혁신당|진보당|의원|대통령|대통령실|청와대|"
                        r"탄핵|특검|원내|최고위|당대표|헌정회|공천|국정조사|인사청문|청문회|與|野")
 SOFT_CATS = {"사회", "오피니언", "생활/문화"}
+# 사회 섹션 목록에서 온라인 [단독]을 고를 때 쓰는 제목 키워드(헌재 탄핵심판·사법 기사 포함)
+SOC_DANDOK_KW = re.compile(POL_TITLE.pattern + r"|소추|헌재|헌법재판|대법원장|조희대|계엄|내란|국정감사|선관위")
 # 네이버 분류가 비어 있을 때만 쓰는 보조 키워드
 POL_KW = re.compile(r"국회|여당|야당|민주당|국민의힘|국힘|혁신당|개혁신당|진보당|의원|대통령|대통령실|청와대|"
                     r"총리|장관|탄핵|특검|원내|최고위|당대표|선거|공천|국정|외교|국방|안보|북한|北|與|野")
@@ -162,8 +165,8 @@ def parse_section_list(html):
     return out
 
 
-def crawl_section(d, max_pages=400):
-    base = f"https://news.naver.com/main/list.naver?mode=LSD&mid=sec&sid1=100&date={d.strftime('%Y%m%d')}"
+def crawl_section(d, max_pages=400, sid1="100"):
+    base = f"https://news.naver.com/main/list.naver?mode=LSD&mid=sec&sid1={sid1}&date={d.strftime('%Y%m%d')}"
     items, prev_first = [], None
     for page in range(1, max_pages + 1):
         rows = parse_section_list(get(f"{base}&page={page}"))
@@ -185,15 +188,22 @@ def online_dandok(print_rows):
     by_press = {}
     for r in print_rows:
         by_press.setdefault(r["url"].split("/")[-2], []).append(r["title"])
-    out, scanned = [], 0
+    out, scanned, scanned_soc = [], 0, 0
     for d in ([TODAY] if UPDATE else [TODAY - dt.timedelta(days=1), TODAY]):
         items = crawl_section(d)
         scanned += len(items)
         print(f"{d} 정치 섹션: {len(items)}건")
+        soc = crawl_section(d, sid1="102")
+        scanned_soc += len(soc)
+        print(f"{d} 사회 섹션: {len(soc)}건")
+        pol_keys = {(it["oid"], it["aid"]) for it in items}
+        items += [dict(it, social=True) for it in soc if (it["oid"], it["aid"]) not in pol_keys]
         for it in items:
             key = f"{it['oid']}/{it['aid']}"
             if it["oid"] not in codes or not DANDOK.search(it["title"]):
                 continue
+            if it.get("social") and not SOC_DANDOK_KW.search(DANDOK.sub("", it["title"])):
+                continue  # 사회 섹션은 제목이 정치 기사인 것만
             if key in seen or it["aid"] in print_aids or norm_title(it["title"]) in print_titles:
                 continue
             if any(same_story(it["title"], t) for t in by_press.get(it["oid"], [])):
@@ -207,7 +217,7 @@ def online_dandok(print_rows):
                         "dandok": "Y", "url": url, "lead": lead, "kind": "온라인",
                         "round": "보강" if UPDATE else "1차"})
     open(seen_path, "w", encoding="utf-8").write("\n".join(sorted(seen)) + "\n")
-    return out, scanned
+    return out, f"정치 섹션 {scanned}건·사회 섹션 {scanned_soc}건"
 
 
 def page_key(p):
@@ -278,7 +288,7 @@ def main():
             cnt[r["press"]] = cnt.get(r["press"], 0) + 1
         stats = [(n, a, k + cnt.get(n, 0)) for n, a, k in stats]
         out = old_print + out
-    print(f"온라인 [단독]: {len(online)}건 (정치 섹션 {scanned}건 훑음)")
+    print(f"온라인 [단독]: {len(online)}건 ({scanned} 훑음)")
     order = {g: i for i, g in enumerate(GROUPS)}
     out.sort(key=lambda r: (order[r["group"]], r["press"], page_key(r["page"])))
     out += sorted(online, key=lambda r: (order[r["group"]], r["press"]))
@@ -293,7 +303,7 @@ def main():
     lines = [f"# {label} 지면 정치 기사 {TODAY.isoformat()}", "",
              f"- 수집 시각: {NOW.strftime('%Y-%m-%d %H:%M')} 시작 → {dt.datetime.now(KST):%H:%M} 완료 (KST)",
              f"- 정치 기사: {n_print}건 / [단독] {sum(r['dandok'] == 'Y' for r in out[:n_print])}건",
-             f"- 온라인 [단독](지면 외): {len(online)}건 (정치 섹션 {scanned}건 훑음)"]
+             f"- 온라인 [단독](지면 외): {len(online)}건 ({scanned} 훑음)"]
     if UPDATE and prev:
         names = sorted({r["press"] for r in added})
         lines.append(f"- 보강 수집: {dt.datetime.now(KST):%H:%M} 완료, 새로 잡힌 기사 {len(added)}건"
